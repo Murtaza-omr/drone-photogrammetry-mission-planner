@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطّط مهمات التصوير المساحي بالمسيّرات | Drone Photogrammetry Mission Planner — المبرمج مرتضى</title>
+<meta name="description" content="Real drone photogrammetry mission planner: GSD, footprint, overlaps, flight lines, photo count, flight time, batteries, motion blur and accuracy estimate from disclosed formulas. By Programmer Mortada / المبرمج مرتضى">
+<style>
+:root{--bg:#06121d;--glass:rgba(10,38,54,.72);--glass2:rgba(8,52,44,.55);--line:rgba(45,212,191,.30);--txt:#ecfeff;--mut:#9fc6cf;--acc:#22d3ee;--acc2:#a3e635;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 85% -10%,#0e749055,transparent),radial-gradient(900px 500px at 0% 110%,#3f621255,transparent),var(--bg);color:var(--txt);min-height:100vh}
+a{color:var(--acc)}button,input,select{font:inherit}
+.wrap{max-width:1240px;margin:auto;padding:18px 16px 90px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,var(--glass),var(--glass2));backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008}
+h1{margin:0;font-size:clamp(22px,4vw,36px);line-height:1.25}.sub{color:var(--mut);margin-top:6px;max-width:780px;line-height:1.7}
+.badge{display:inline-block;padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--acc);font-size:13px;margin-bottom:8px}
+.btn{background:linear-gradient(135deg,#0891b2,#22d3ee);color:#04222b;border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;transition:transform .18s,filter .18s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.lime{background:linear-gradient(135deg,#65a30d,#a3e635);color:#1a2e05}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.droneIcon{width:78px;height:78px}.rotor{transform-origin:center;transform-box:fill-box;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shutter{0%,78%,100%{opacity:0}84%,92%{opacity:1}}
+.floaty{animation:floaty 3s ease-in-out infinite}.flash{animation:shutter 2.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px;margin:16px 0}
+.kpi{padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--glass);backdrop-filter:blur(12px);position:relative;overflow:hidden;transition:transform .2s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi:before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--acc),var(--acc2))}
+.kpi b{display:block;font-size:24px;margin:4px 0;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:13px}.kpi small{color:var(--acc);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 430px;gap:16px}@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--glass);backdrop-filter:blur(12px);margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:19px}.hint{color:var(--mut);font-size:13px;line-height:1.75}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:#08202e;color:var(--txt)}
+input:focus,select:focus{outline:2px solid var(--acc)}
+input[type=checkbox]{width:auto;transform:scale(1.35);margin-inline-end:8px;accent-color:#22d3ee}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#map{width:100%;height:auto;border-radius:14px;background:#051824;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid #ffffff14;text-align:start}th{color:var(--acc)}
+.warn{padding:11px 14px;border-radius:12px;margin:8px 0;border:1px solid;line-height:1.7}.warn.bad{background:#450a0a88;border-color:#ef444466}.warn.mid{background:#451a0388;border-color:#f59e0b66}.warn.good{background:#052e2288;border-color:#34d39966}
+.log{max-height:170px;overflow:auto;font-size:13px;color:var(--mut);line-height:1.9}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;min-height:36px;border-radius:999px;border:1px solid var(--line);margin:2px;font-size:12px;background:transparent;color:var(--txt)}
+.chip{cursor:pointer}.chip:hover{border-color:var(--acc2)}
+.barRow{display:grid;grid-template-columns:64px 1fr 96px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.barTrack{height:18px;border-radius:9px;background:#ffffff12;overflow:hidden}
+.barFill{height:100%;border-radius:9px;background:linear-gradient(90deg,#0891b2,#22d3ee,#a3e635);transition:width .55s ease;width:0}
+.barFill.cur{background:linear-gradient(90deg,#65a30d,#a3e635)}
+footer{text-align:center;color:var(--mut);line-height:2;padding:24px;border-top:1px solid var(--line)}
+#sabBtn{position:fixed;inset-inline-end:18px;bottom:18px;width:66px;height:66px;border-radius:50%;border:3px solid #fecaca;background:radial-gradient(circle at 35% 30%,#fca5a5,#ef4444 55%,#991b1b);cursor:pointer;z-index:60;box-shadow:0 12px 32px #ef444466;transition:transform .2s}
+#sabBtn:hover{transform:scale(1.08)}
+.eye{position:absolute;top:22px;width:13px;height:17px;background:#fff;border-radius:50%}.eye i{position:absolute;left:3px;top:5px;width:7px;height:7px;background:#111;border-radius:50%;display:block}
+#sabPanel{position:fixed;inset-inline-end:18px;bottom:96px;width:min(380px,calc(100vw - 36px));max-height:70vh;display:none;flex-direction:column;border:1px solid var(--line);border-radius:20px;background:#08222ef2;backdrop-filter:blur(16px);z-index:61;overflow:hidden;box-shadow:0 24px 60px #000a}
+#sabPanel.open{display:flex;animation:pop .25s ease}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+#sabHead{padding:14px 16px;background:linear-gradient(135deg,#991b1b,#ef4444);font-weight:900;display:flex;justify-content:space-between}
+#sabMsgs{padding:14px;overflow:auto;line-height:1.75;font-size:14px}.msg{margin:8px 0;padding:10px 12px;border-radius:14px;background:#ffffff12}.msg.me{background:#0891b255;margin-inline-start:36px}.msg.bot{margin-inline-end:24px}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}#sabForm input{flex:1;min-width:0}
+.chips{padding:0 12px 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <span class="badge" data-i="badge"></span>
+    <h1 data-i="title"></h1>
+    <p class="sub" data-i="subtitle"></p>
+    <p><strong>المبرمج مرتضى / Programmer Mortada</strong></p>
+  </div>
+  <div style="text-align:center">
+    <svg class="droneIcon floaty" viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="#22d3ee" stroke-width="4" stroke-linecap="round"><line x1="50" y1="50" x2="22" y2="26"/><line x1="50" y1="50" x2="78" y2="26"/><line x1="50" y1="50" x2="22" y2="74"/><line x1="50" y1="50" x2="78" y2="74"/></g>
+      <g fill="none" stroke="#a3e635" stroke-width="3"><ellipse class="rotor" cx="20" cy="24" rx="14" ry="4"/><ellipse class="rotor" cx="80" cy="24" rx="14" ry="4"/><ellipse class="rotor" cx="20" cy="76" rx="14" ry="4"/><ellipse class="rotor" cx="80" cy="76" rx="14" ry="4"/></g>
+      <rect x="38" y="40" width="24" height="20" rx="7" fill="#0891b2"/><circle cx="50" cy="50" r="6" fill="#08202e"/><circle cx="50" cy="50" r="3" fill="#22d3ee"/><circle class="flash" cx="50" cy="50" r="11" fill="#fef9c3"/>
+    </svg>
+    <div><button class="btn ghost" id="langBtn">English</button></div>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-live="polite"></section>
+
+<div class="grid">
+  <div>
+    <section class="card">
+      <h2 data-i="mapTitle"></h2>
+      <svg id="map" viewBox="0 0 760 480" role="img" aria-label="Top-down survey area with computed flight lines and photo footprints"></svg>
+      <p class="hint" id="mapNote"></p>
+      <div id="warnings" aria-live="polite"></div>
+    </section>
+    <section class="card">
+      <h2 data-i="sweep"></h2>
+      <div id="sweepBars"></div>
+      <div style="overflow:auto;margin-top:10px"><table id="sweepTable" style="min-width:560px"></table></div>
+      <p class="hint" data-i="formula"></p>
+      <p class="hint" data-i="accuracyNote"></p>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2 data-i="camera"></h2>
+      <label data-i="preset"></label>
+      <select id="preset">
+        <option value="ff">Full-frame 36×24mm</option>
+        <option value="apsc">APS-C 23.5×15.6mm</option>
+        <option value="mft">4/3″ 17.3×13.0mm</option>
+        <option value="one" selected>1-inch 13.2×8.8mm</option>
+        <option value="small">1/2.3″ 6.17×4.55mm</option>
+        <option value="custom" data-i="custom"></option>
+      </select>
+      <div class="row2">
+        <div><label data-i="sensorW"></label><input id="sensorW" type="number" step="0.1" value="13.2"></div>
+        <div><label data-i="sensorH"></label><input id="sensorH" type="number" step="0.1" value="8.8"></div>
+        <div><label data-i="imgW"></label><input id="imgW" type="number" step="1" value="5472"></div>
+        <div><label data-i="imgH"></label><input id="imgH" type="number" step="1" value="3648"></div>
+        <div><label data-i="focal"></label><input id="focal" type="number" step="0.1" value="8.8"></div>
+        <div><label data-i="shutter"></label><input id="shutter" type="number" step="50" value="1000"></div>
+        <div><label data-i="minInt"></label><input id="minInt" type="number" step="0.5" value="2"></div>
+        <div><label data-i="mbPhoto"></label><input id="mbPhoto" type="number" step="1" value="12"></div>
+      </div>
+      <p class="hint" data-i="cameraHint"></p>
+    </section>
+    <section class="card">
+      <h2 data-i="mission"></h2>
+      <div class="row2">
+        <div><label data-i="altitude"></label><input id="altitude" type="number" step="5" value="100"></div>
+        <div><label data-i="speed"></label><input id="speed" type="number" step="0.5" value="8"></div>
+        <div><label data-i="frontOv"></label><input id="frontOv" type="number" step="5" value="75"></div>
+        <div><label data-i="sideOv"></label><input id="sideOv" type="number" step="5" value="65"></div>
+        <div><label data-i="areaL"></label><input id="areaL" type="number" step="50" value="500"></div>
+        <div><label data-i="areaW"></label><input id="areaW" type="number" step="50" value="400"></div>
+        <div><label data-i="battMin"></label><input id="battMin" type="number" step="1" value="25"></div>
+        <div><label data-i="turnSec"></label><input id="turnSec" type="number" step="1" value="8"></div>
+        <div><label data-i="wind"></label><input id="wind" type="number" step="5" value="10"></div>
+        <div><label data-i="gcp"></label><input id="gcp" type="number" step="1" value="5"></div>
+      </div>
+      <label style="display:flex;align-items:center;margin-top:14px"><input id="rtk" type="checkbox" checked><span data-i="rtk"></span></label>
+      <p class="hint" id="areaHa"></p>
+    </section>
+    <section class="card">
+      <h2 data-i="solver"></h2>
+      <div class="row2">
+        <div><label data-i="targetGsd"></label><input id="targetGsd" type="number" step="0.5" value="3"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn lime" id="solveBtn" data-i="solve" style="width:100%"></button></div>
+      </div>
+      <p class="hint" id="solveOut" aria-live="polite"></p>
+    </section>
+    <section class="card">
+      <h2 data-i="details"></h2>
+      <div style="overflow:auto"><table id="detailsTable"></table></div>
+    </section>
+    <section class="card">
+      <h2 data-i="export"></h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn" id="dlJson">JSON</button>
+        <button class="btn" id="dlCsv">CSV</button>
+        <button class="btn ghost" id="copyBtn" data-i="copy"></button>
+        <button class="btn ghost" id="resetBtn" data-i="reset"></button>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div><label data-i="planName"></label><input id="planName" type="text" maxlength="60"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn lime" id="savePlan" data-i="save" style="width:100%"></button></div>
+      </div>
+      <div id="plans" style="margin-top:10px"></div>
+      <h2 style="margin-top:18px" data-i="log"></h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <div><strong>المبرمج مرتضى / Programmer Mortada</strong></div>
+  <div>Instagram: <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> · <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a></div>
+  <div data-i="footerNote"></div>
+</footer>
+</div>
+
+<button id="sabBtn" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye" style="left:16px"><i></i></span><span class="eye" style="right:16px"><i></i></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+  <div id="sabHead"><span>🔴 صابونة AI / Sabouna AI</span><button class="btn ghost" id="sabClose" style="padding:6px 14px" aria-label="Close">×</button></div>
+  <div id="sabMsgs" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="sabForm"><input id="sabInput" autocomplete="off" aria-label="Sabouna AI question"><button class="btn" type="submit" aria-label="Send">➤</button></form>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let lang="ar";try{const s=localStorage.getItem("dpp-lang");if(s==="ar"||s==="en")lang=s}catch(e){}
+const T={
+ar:{badge:"هندسة طائرات مسيّرة · مشروع حقيقي",title:"مخطّط مهمات التصوير المساحي بالمسيّرات",
+subtitle:"خطّط مهمة مسح جوي حقيقية قبل الإقلاع: اختر كاميرتك وارتفاعك وتداخلاتك ومساحة المسح، فيحسب المخطّط GSD وبصمة الصورة وخطوط الطيران وعدد الصور والمسافة وزمن الطيران والبطاريات وضبابية الحركة وفاصل التصوير وحجم البيانات ودقة تقديرية معلنة الفرضيات — مع خريطة علوية مرسومة من أرقامك وحلّال ارتفاع لهدف GSD. كل الحسابات محلية وبمعادلات معروضة.",
+mapTitle:"🗺️ خريطة المهمة: منطقة المسح وخطوط الطيران والبصمات",
+sweep:"📊 مسح الارتفاع (نفس الكاميرا والتداخل والمساحة)",
+formula:"المعادلات: بصمة الصورة = أبعاد الحساس × الارتفاع ÷ البعد البؤري. GSD = بصمة العرض ÷ عرض الصورة بالبكسل. التقدّم بين الصور = بصمة الطول × (1 − التداخل الأمامي)، وتباعد الخطوط = بصمة العرض × (1 − التداخل الجانبي). خطوط الطيران على طول المنطقة ذهاباً وإياباً (boustrophedon)، والمسافة = مجموع أطوال الخطوط + وصلات الانتقال بينها (أقواس الالتفاف غير محسوبة، وزمن الالتفاف يُضاف منفصلاً). زمن الطيران = المسافة ÷ (السرعة × (1 − خصم الرياح)) + الالتفافات. ضبابية الحركة = السرعة × زمن الغالق ÷ GSD على مسار الطيران. حجم البيانات بالغيغابايت العشري (1000 MB).",
+accuracyNote:"نموذج الدقة (تقدير تخطيطي لا ضمان): مع RTK ونقاط تحكم ≥3: أفقي 0.8–1.5×GSD وعمودي 1.5–2.5×GSD. RTK وحده أو نقاط ≥5 وحدها: 1–2× و2–3×. نقاط 1–4 بلا RTK: 1.5–3× و3–5×. بلا RTK وبلا نقاط: الدقة المطلقة محدودة بـ GNSS المستهلك (أفقي تقريباً 1.5–3م، عمودي 3–6م) مهما صغُر GSD. يفترض تداخلاً جيداً وكاميرا معايرة وسطحاً فيه ملامح؛ النتيجة الفعلية تعتمد على المعالجة والظروف.",
+camera:"📷 الكاميرا",preset:"حساس جاهز",custom:"مخصص…",sensorW:"عرض الحساس (مم)",sensorH:"ارتفاع الحساس (مم)",imgW:"عرض الصورة (بكسل)",imgH:"ارتفاع الصورة (بكسل)",focal:"البعد البؤري (مم)",shutter:"سرعة الغالق 1/× (ثانية)",minInt:"أقل فاصل تصوير للكاميرا (ث)",mbPhoto:"حجم الصورة الواحدة (MB)",
+cameraHint:"القيم الجاهزة أبعاد حساسات حقيقية شائعة مع دقة وبعد بؤري نموذجيين — عدّلها لقيم كاميرتك الفعلية من دليلها، وسيتحول الاختيار إلى «مخصص».",
+mission:"🛰️ المهمة",altitude:"الارتفاع فوق الأرض AGL (م)",speed:"السرعة الأرضية (م/ث)",frontOv:"التداخل الأمامي ٪",sideOv:"التداخل الجانبي ٪",areaL:"طول منطقة المسح (م)",areaW:"عرض منطقة المسح (م)",battMin:"دقائق بطارية قابلة للاستخدام",turnSec:"ثواني الالتفاف لكل خط",wind:"خصم رياح ٪ (من السرعة الفعالة)",gcp:"عدد نقاط التحكم GCP",rtk:"RTK مفعّل",
+solver:"🎯 حلّال GSD المستهدف",targetGsd:"GSD المستهدف (سم/بكسل، 0 = بلا هدف)",solve:"احسب الارتفاع وطبّقه",
+details:"📐 تفاصيل الحساب",export:"⬇️ التصدير والحفظ",copy:"نسخ ملخص",reset:"إعادة تعيين",planName:"اسم الخطة للحفظ",save:"حفظ الخطة",log:"سجل الأحداث",
+footerNote:"أداة تخطيطية: تحقق من قوانين الطيران المحلية وارتفاعاتها المسموحة وتصاريح المسح قبل أي مهمة، ومن دليل طائرتك وكاميرتك.",
+kpi:{gsd:"GSD",foot:"بصمة الصورة",lines:"خطوط الطيران",photos:"إجمالي الصور",dist:"مسافة الطيران",time:"زمن الطيران",batt:"بطاريات مطلوبة",cover:"معدل التغطية"},
+units:{cmpx:"سم/بكسل",m:"م",km:"كم",min:"دقيقة",haph:"هكتار/ساعة"},
+warnInvalid:"🔴 مدخلات غير صالحة: تحقق أن كل القيم ضمن نطاقات معقولة (تداخل 0–95٪، ارتفاع 5–500م، سرعة 0.5–30م/ث، خصم رياح 0–90٪…).",
+warnFront:"⚠️ تداخل أمامي أقل من 60٪: خطر فشل الربط في المعالجة المساحية — الشائع 70–85٪.",
+warnSide:"⚠️ تداخل جانبي أقل من 30٪: خطر فجوات بين الخطوط — الشائع 60–75٪ للمسح ثلاثي الأبعاد.",
+warnBlur:"⚠️ ضبابية حركة فوق 1 بكسل: ارفع سرعة الغالق أو أبطئ الطيران أو ارفع الارتفاع.",
+warnInt:"🔴 فاصل التصوير المطلوب أقل من أقل فاصل تستطيع كاميرتك — ستفقد صوراً. أبطئ إلى السرعة القصوى المحسوبة أو قلّل التداخل الأمامي أو ارفع الارتفاع.",
+warnAlt:"⚠️ الارتفاع فوق 120م: كثير من الدول تحدّ الطيران دون ترخيص عند 120م — تحقق من قوانينك المحلية وتصاريحك قبل الطيران.",
+warnBatt:"⚠️ المهمة تحتاج أكثر من بطارية واحدة: خطّط لتبديل البطارية واستئناف المهمة من نقطة التوقف.",
+warnGsd:"⚠️ GSD الحالي أخشن من هدفك: اخفض الارتفاع أو استخدم حلّال GSD المستهدف.",
+warnGood:"✅ خطة سليمة: تداخل كافٍ، ضبابية دون بكسل، فاصل تصوير ضمن قدرة الكاميرا، وبطارية واحدة تكفي.",
+d:{area:"مساحة المسح",gsdy:"GSD على مسار الطيران",advance:"التقدّم بين الصور",spacing:"تباعد الخطوط",perLine:"صور لكل خط",interval:"فاصل التصوير المطلوب",maxSpeed:"أقصى سرعة لفاصل الكاميرا",blur:"ضبابية الحركة",data:"حجم البيانات",accH:"دقة أفقية تقديرية",accV:"دقة عمودية تقديرية",effSpeed:"السرعة الفعالة بعد الرياح",turnTime:"زمن الالتفافات الكلي"},
+sweepH:["الارتفاع (م)","GSD (سم/بكسل)","صور","زمن (دقيقة)","بطاريات"],
+sweepBar:"الأعمدة = إجمالي الصور عند كل ارتفاع · الأخضر = الأقرب لارتفاعك الحالي",
+mapCap:"الخريطة ترسم عيّنة للوضوح",mapExact:"العدد الدقيق في لوحة التحكم",
+mapInfo:"خطوط ذهاب وإياب على طول المنطقة · المستطيلات بصمات صور · النقطة المتحركة مسيّرتك على المسار المحسوب",
+solveOk:"الارتفاع المطلوب لهدفك",solveApplied:"طُبّق على الخطة",solveBad:"أدخل هدف GSD موجباً أولاً.",
+saved:"حُفظت الخطة",loaded:"حُملت الخطة",deleted:"حُذفت الخطة",exported:"صُدّر",copied:"نُسخ الملخص",copyFail:"تعذّر النسخ التلقائي",resetDone:"أعيد التعيين للقيم الافتراضية",recalc:"حُسبت الخطة",presetSet:"طُبّق حساس جاهز",langSet:"بُدّلت اللغة",
+ask:"اسأل صابونة عن GSD أو التداخل أو خطتك الحالية…",chips:["ما هذا المشروع؟","اشرح خطتي الحالية","ما هو GSD؟","كم بطارية أحتاج؟"],
+hello:"أهلاً! أنا صابونة AI 🔴 اسألني عن GSD والتداخل وخطوط الطيران أو خطتك الحالية وسأحسب من بياناتك الحية."},
+en:{badge:"Drone Engineering · Real project",title:"Drone Photogrammetry Mission Planner",
+subtitle:"Plan a real aerial survey before takeoff: pick your camera, altitude, overlaps and survey area, and the planner computes GSD, photo footprint, flight lines, photo count, distance, flight time, batteries, motion blur, photo interval, data volume and a disclosed-assumption accuracy estimate — with a top-down map drawn from your numbers and a target-GSD altitude solver. All math is local with formulas shown.",
+mapTitle:"🗺️ Mission map: survey area, flight lines & footprints",
+sweep:"📊 Altitude sweep (same camera, overlaps & area)",
+formula:"Formulas: footprint = sensor size × altitude ÷ focal length. GSD = footprint width ÷ image width in px. Photo advance = footprint length × (1 − front overlap); line spacing = footprint width × (1 − side overlap). Lines run along the area length, boustrophedon; distance = sum of line lengths + connectors between lines (turn arcs excluded, turnaround time added separately). Flight time = distance ÷ (speed × (1 − wind derate)) + turnarounds. Motion blur = speed × shutter time ÷ along-track GSD. Data volume in decimal GB (1000 MB).",
+accuracyNote:"Accuracy model (planning estimate, not a guarantee): RTK + ≥3 GCPs: horizontal 0.8–1.5×GSD, vertical 1.5–2.5×GSD. RTK alone or ≥5 GCPs alone: 1–2× and 2–3×. 1–4 GCPs without RTK: 1.5–3× and 3–5×. No RTK and no GCPs: absolute accuracy is consumer-GNSS limited (roughly 1.5–3 m horizontal, 3–6 m vertical) however fine the GSD. Assumes good overlap, calibrated camera and textured surface; real results depend on processing and conditions.",
+camera:"📷 Camera",preset:"Sensor preset",custom:"Custom…",sensorW:"Sensor width (mm)",sensorH:"Sensor height (mm)",imgW:"Image width (px)",imgH:"Image height (px)",focal:"Focal length (mm)",shutter:"Shutter speed 1/x (s)",minInt:"Camera min photo interval (s)",mbPhoto:"MB per photo",
+cameraHint:"Presets are real common sensor sizes with typical resolution and focal length — edit them to your camera's actual manual values and the preset switches to Custom.",
+mission:"🛰️ Mission",altitude:"Altitude AGL (m)",speed:"Ground speed (m/s)",frontOv:"Front overlap %",sideOv:"Side overlap %",areaL:"Survey length (m)",areaW:"Survey width (m)",battMin:"Usable battery minutes",turnSec:"Turnaround seconds per line",wind:"Wind derate % (of effective speed)",gcp:"Ground control points (GCP)",rtk:"RTK enabled",
+solver:"🎯 Target-GSD solver",targetGsd:"Target GSD (cm/px, 0 = no target)",solve:"Compute & apply altitude",
+details:"📐 Calculation details",export:"⬇️ Export & save",copy:"Copy summary",reset:"Reset",planName:"Plan name to save",save:"Save plan",log:"Event log",
+footerNote:"Planning tool: check local drone laws, altitude limits and survey permits before any mission, plus your aircraft and camera manuals.",
+kpi:{gsd:"GSD",foot:"Photo footprint",lines:"Flight lines",photos:"Total photos",dist:"Flight distance",time:"Flight time",batt:"Batteries needed",cover:"Coverage rate"},
+units:{cmpx:"cm/px",m:"m",km:"km",min:"min",haph:"ha/h"},
+warnInvalid:"🔴 Invalid inputs: keep every value in a sane range (overlap 0–95%, altitude 5–500 m, speed 0.5–30 m/s, wind derate 0–90%…).",
+warnFront:"⚠️ Front overlap under 60%: risk of failed tie-point matching in photogrammetry processing — 70–85% is typical.",
+warnSide:"⚠️ Side overlap under 30%: risk of gaps between lines — 60–75% is typical for 3D mapping.",
+warnBlur:"⚠️ Motion blur over 1 px: raise shutter speed, slow down, or fly higher.",
+warnInt:"🔴 Required photo interval is faster than your camera's minimum — you will drop photos. Slow to the computed max speed, reduce front overlap, or fly higher.",
+warnAlt:"⚠️ Altitude above 120 m: many countries cap unlicensed flight at 120 m — check your local rules and permits before flying.",
+warnBatt:"⚠️ Mission needs more than one battery: plan a battery swap and resume from the stop point.",
+warnGsd:"⚠️ Current GSD is coarser than your target: lower the altitude or use the target-GSD solver.",
+warnGood:"✅ Healthy plan: enough overlap, sub-pixel blur, photo interval within camera ability, one battery suffices.",
+d:{area:"Survey area",gsdy:"Along-track GSD",advance:"Photo advance",spacing:"Line spacing",perLine:"Photos per line",interval:"Required photo interval",maxSpeed:"Max speed for camera interval",blur:"Motion blur",data:"Data volume",accH:"Est. horizontal accuracy",accV:"Est. vertical accuracy",effSpeed:"Effective speed after wind",turnTime:"Total turnaround time"},
+sweepH:["Altitude (m)","GSD (cm/px)","Photos","Time (min)","Batteries"],
+sweepBar:"Bars = total photos at each altitude · green = closest to your current altitude",
+mapCap:"Map draws a sample for clarity",mapExact:"exact counts in the dashboard",
+mapInfo:"Boustrophedon lines along the area · rectangles are photo footprints · moving dot is your drone on the computed path",
+solveOk:"Required altitude for your target",solveApplied:"applied to the plan",solveBad:"Enter a positive target GSD first.",
+saved:"Plan saved",loaded:"Plan loaded",deleted:"Plan deleted",exported:"Exported",copied:"Summary copied",copyFail:"Auto-copy failed",resetDone:"Reset to defaults",recalc:"Plan computed",presetSet:"Sensor preset applied",langSet:"Language switched",
+ask:"Ask Sabouna about GSD, overlap or your current plan…",chips:["What is this project?","Explain my current plan","What is GSD?","How many batteries do I need?"],
+hello:"Hi! I'm Sabouna AI 🔴 Ask me about GSD, overlap, flight lines or your current plan and I'll compute from your live data."}};
+/*PURE-START*/
+const PRESETS={
+ff:{sensorW:36,sensorH:24,imgW:6000,imgH:4000,focal:24},
+apsc:{sensorW:23.5,sensorH:15.6,imgW:6000,imgH:4000,focal:16},
+mft:{sensorW:17.3,sensorH:13.0,imgW:5280,imgH:3956,focal:12},
+one:{sensorW:13.2,sensorH:8.8,imgW:5472,imgH:3648,focal:8.8},
+small:{sensorW:6.17,sensorH:4.55,imgW:4000,imgH:3000,focal:4.5}};
+const DEFAULTS={preset:"one",sensorW:13.2,sensorH:8.8,imgW:5472,imgH:3648,focal:8.8,shutter:1000,minInt:2,mbPhoto:12,
+altitude:100,speed:8,frontOv:75,sideOv:65,areaL:500,areaW:400,battMin:25,turnSec:8,wind:10,gcp:5,rtk:true,targetGsd:3};
+function compute(p){
+  const inR=(v,a,b)=>isFinite(v)&&v>=a&&v<=b;
+  const valid=inR(p.sensorW,1,100)&&inR(p.sensorH,1,100)&&inR(p.imgW,100,50000)&&inR(p.imgH,100,50000)
+    &&inR(p.focal,1,200)&&inR(p.altitude,5,500)&&inR(p.frontOv,0,95)&&inR(p.sideOv,0,95)
+    &&inR(p.areaL,10,100000)&&inR(p.areaW,10,100000)&&inR(p.speed,0.5,30)&&inR(p.minInt,0.1,60)
+    &&inR(p.battMin,1,240)&&inR(p.turnSec,0,120)&&inR(p.wind,0,90)&&inR(p.shutter,1,32000)
+    &&inR(p.mbPhoto,0.1,500)&&inR(p.gcp,0,100)&&inR(p.targetGsd,0,100);
+  if(!valid)return{valid:false};
+  const footW=p.sensorW*p.altitude/p.focal;           // across track (m)
+  const footH=p.sensorH*p.altitude/p.focal;           // along track (m)
+  const gsdCm=footW/p.imgW*100;                       // = sensorW*alt*100/(focal*imgW)
+  const gsdYCm=footH/p.imgH*100;
+  const advance=footH*(1-p.frontOv/100);
+  const spacing=footW*(1-p.sideOv/100);
+  const lines=p.areaW<=footW?1:1+Math.ceil((p.areaW-footW)/spacing);
+  const perLine=p.areaL<=footH?1:1+Math.ceil((p.areaL-footH)/advance);
+  const photos=lines*perLine;
+  const distM=lines*p.areaL+(lines-1)*spacing;
+  const effSpeed=p.speed*(1-p.wind/100);
+  const turnTimeS=(lines-1)*p.turnSec;
+  const timeS=distM/effSpeed+turnTimeS;
+  const timeMin=timeS/60;
+  const batteries=Math.max(1,Math.ceil(timeMin/p.battMin));
+  const areaHa=p.areaL*p.areaW/10000;
+  const coverHaH=areaHa/(timeS/3600);
+  const blurPx=p.speed*(1/p.shutter)/(gsdYCm/100);
+  const intervalS=advance/p.speed;
+  const maxSpeedInt=advance/p.minInt;
+  const dataGB=photos*p.mbPhoto/1000;
+  let accH,accV; // meters, [low,high] — disclosed planning model
+  const g=gsdCm/100;
+  if(p.rtk&&p.gcp>=3){accH=[0.8*g,1.5*g];accV=[1.5*g,2.5*g]}
+  else if(p.rtk||p.gcp>=5){accH=[1*g,2*g];accV=[2*g,3*g]}
+  else if(p.gcp>=1){accH=[1.5*g,3*g];accV=[3*g,5*g]}
+  else{accH=[1.5,3.0];accV=[3.0,6.0]}
+  const r={valid:true,footW,footH,gsdCm,gsdYCm,advance,spacing,lines,perLine,photos,distM,distKm:distM/1000,
+    effSpeed,turnTimeS,timeS,timeMin,batteries,areaHa,coverHaH,blurPx,intervalS,maxSpeedInt,dataGB,accH,accV};
+  if(!Object.values(r).flat().every(v=>typeof v!=="number"||isFinite(v)))return{valid:false};
+  return r;
+}
+function altitudeForGsd(p,targetCm){ // inverse of GSD formula
+  if(!isFinite(targetCm)||targetCm<=0||!(p.sensorW>0)||!(p.focal>0)||!(p.imgW>0))return NaN;
+  return (targetCm/100)*p.focal*p.imgW/p.sensorW;
+}
+/*PURE-END*/
+const IDS=["sensorW","sensorH","imgW","imgH","focal","shutter","minInt","mbPhoto","altitude","speed","frontOv","sideOv","areaL","areaW","battMin","turnSec","wind","gcp","targetGsd"];
+let plan=null,logItems=[],kpiPrev={},kpiAnim=null;
+function inputs(){const o={preset:$("preset").value,rtk:$("rtk").checked};IDS.forEach(id=>o[id]=parseFloat($(id).value));return o}
+function applyInputs(p){if(p.preset)$("preset").value=p.preset;$("rtk").checked=!!p.rtk;
+  IDS.forEach(id=>{if(isFinite(p[id]))$(id).value=p[id]})}
+function fmt(v,d=2){if(!isFinite(v))return"—";if(Math.abs(v)>=1e9)return v.toExponential(2);
+  return Number(v).toLocaleString(lang==="ar"?"ar-EG":"en-US",{maximumFractionDigits:d,minimumFractionDigits:0})}
+function fmtTime(min){const s=Math.round(min*60);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function fmtAcc(a){const f=v=>v<1?fmt(v*100,0)+"cm":fmt(v,2)+"m";return f(a[0])+" – "+f(a[1])}
+function log(msg){logItems.unshift(new Date().toLocaleTimeString(lang==="ar"?"ar-EG":"en-US")+" · "+msg);logItems=logItems.slice(0,30);
+  const box=$("log");box.innerHTML="";logItems.forEach(x=>{const d=document.createElement("div");d.textContent=x;box.appendChild(d)})}
+function warnings(p,r){
+  const t=T[lang],w=[];
+  if(!r.valid)return[{c:"bad",m:t.warnInvalid}];
+  if(p.frontOv<60)w.push({c:"mid",m:t.warnFront+" ("+fmt(p.frontOv,0)+"%)"});
+  if(p.sideOv<30)w.push({c:"mid",m:t.warnSide+" ("+fmt(p.sideOv,0)+"%)"});
+  if(r.blurPx>1)w.push({c:"mid",m:t.warnBlur+" ("+fmt(r.blurPx,2)+"px)"});
+  if(r.intervalS<p.minInt)w.push({c:"bad",m:t.warnInt+" ("+fmt(r.intervalS,2)+"s < "+fmt(p.minInt,2)+"s · max "+fmt(r.maxSpeedInt,1)+"m/s)"});
+  if(p.altitude>120)w.push({c:"mid",m:t.warnAlt+" ("+fmt(p.altitude,0)+"m)"});
+  if(r.batteries>1)w.push({c:"mid",m:t.warnBatt+" ("+fmt(r.batteries,0)+" × "+fmt(p.battMin,0)+"min)"});
+  if(p.targetGsd>0&&r.gsdCm>p.targetGsd)w.push({c:"mid",m:t.warnGsd+" ("+fmt(r.gsdCm,2)+" > "+fmt(p.targetGsd,2)+" cm/px)"});
+  if(!w.length)w.push({c:"good",m:t.warnGood});
+  return w;
+}
+function renderKpis(p,r){
+  const t=T[lang];
+  const defs=r.valid?[
+    ["gsd",t.kpi.gsd,r.gsdCm,v=>fmt(v,2),t.units.cmpx],
+    ["foot",t.kpi.foot,r.footW,v=>fmt(v,0)+"×"+fmt(r.footH,0),t.units.m],
+    ["lines",t.kpi.lines,r.lines,v=>fmt(v,0),""],
+    ["photos",t.kpi.photos,r.photos,v=>fmt(v,0),""],
+    ["dist",t.kpi.dist,r.distKm,v=>fmt(v,2),t.units.km],
+    ["time",t.kpi.time,r.timeMin,v=>fmtTime(v),t.units.min],
+    ["batt",t.kpi.batt,r.batteries,v=>fmt(v,0),""],
+    ["cover",t.kpi.cover,r.coverHaH,v=>fmt(v,1),t.units.haph]]
+    :Object.keys(t.kpi).map(k=>[k,t.kpi[k],null,()=>"—",""]);
+  const box=$("kpis");
+  if(box.children.length!==defs.length){box.innerHTML=defs.map(d=>'<div class="kpi"><span></span><b></b><small></small></div>').join("");kpiPrev={}}
+  defs.forEach((d,i)=>{const el=box.children[i];
+    el.querySelector("span").textContent=d[1];el.querySelector("small").textContent=d[4];
+    if(d[2]===null){el.querySelector("b").textContent="—";kpiPrev[d[0]]=null}
+  });
+  if(kpiAnim)cancelAnimationFrame(kpiAnim);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const starts=defs.map(d=>({d,from:(kpiPrev[d[0]]==null||reduced)?d[2]:kpiPrev[d[0]]}));
+  const t0=performance.now();
+  const step=now=>{const k=reduced?1:Math.min(1,(now-t0)/380),e=1-Math.pow(1-k,3);
+    starts.forEach((s,i)=>{if(s.d[2]===null)return;
+      box.children[i].querySelector("b").textContent=s.d[3](s.from+(s.d[2]-s.from)*e)});
+    if(k<1)kpiAnim=requestAnimationFrame(step)};
+  kpiAnim=requestAnimationFrame(step);
+  defs.forEach(d=>kpiPrev[d[0]]=d[2]);
+}
+let mapPath=[],mapCum=[],mapTotal=0,mapDrone=null,mapT=0,lastFrame=0;
+function drawMap(p,r){
+  const svg=$("map"),NS="http://www.w3.org/2000/svg";
+  svg.innerHTML="";mapPath=[];mapCum=[];mapTotal=0;mapDrone=null;
+  const W=760,aspect=r.valid?p.areaW/p.areaL:0.63;
+  const H=Math.max(280,Math.min(560,Math.round(680*aspect)+90));
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  const mk=(tag,attrs)=>{const e=document.createElementNS(NS,tag);
+    for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e};
+  if(!r.valid){const tx=mk("text",{x:30,y:44,fill:"#f87171","font-size":17,"font-weight":"bold"});
+    tx.textContent=T[lang].warnInvalid;$("mapNote").textContent="";return}
+  const mx=52,my=40,aw=W-2*mx,ah=H-2*my-14,sc=Math.min(aw/p.areaL,ah/p.areaW);
+  const ox=mx+(aw-p.areaL*sc)/2,oy=my+(ah-p.areaW*sc)/2;
+  const X=v=>ox+v*sc,Y=v=>oy+v*sc;
+  mk("rect",{x:ox,y:oy,width:p.areaL*sc,height:p.areaW*sc,rx:10,fill:"#0a2e3d",stroke:"#22d3ee","stroke-width":2});
+  for(let i=1;i<8;i++){mk("line",{x1:ox+p.areaL*sc*i/8,y1:oy,x2:ox+p.areaL*sc*i/8,y2:oy+p.areaW*sc,stroke:"#ffffff10"});
+    mk("line",{x1:ox,y1:oy+p.areaW*sc*i/8,x2:ox+p.areaL*sc,y2:oy+p.areaW*sc*i/8,stroke:"#ffffff10"})}
+  // line y-centers (clamped for drawing; counts stay exact)
+  const lineY=i=>p.areaW<=r.footW?p.areaW/2:Math.min(r.footW/2+i*r.spacing,p.areaW-r.footW/2);
+  const photoX=j=>p.areaL<=r.footH?p.areaL/2:Math.min(r.footH/2+j*r.advance,p.areaL-r.footH/2);
+  const maxLines=40,maxPer=30;
+  const lineStep=Math.max(1,Math.ceil(r.lines/maxLines)),perStep=Math.max(1,Math.ceil(r.perLine/maxPer));
+  const drawnLines=[];for(let i=0;i<r.lines;i+=lineStep)drawnLines.push(i);
+  if(drawnLines[drawnLines.length-1]!==r.lines-1)drawnLines.push(r.lines-1);
+  // footprints
+  drawnLines.forEach(i=>{for(let j=0;j<r.perLine;j+=perStep){
+    mk("rect",{x:X(photoX(j)-r.footH/2),y:Y(lineY(i)-r.footW/2),width:r.footH*sc,height:r.footW*sc,
+      fill:"#22d3ee14",stroke:"#22d3ee55","stroke-width":1})}});
+  // boustrophedon path over drawn lines
+  drawnLines.forEach((i,k)=>{const y=Y(lineY(i));
+    if(k%2===0){mapPath.push([X(0),y],[X(p.areaL),y])}else{mapPath.push([X(p.areaL),y],[X(0),y])}});
+  mk("polyline",{points:mapPath.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "),fill:"none",
+    stroke:"#a3e635","stroke-width":2.4,"stroke-linejoin":"round",opacity:.95});
+  drawnLines.forEach(i=>{mk("circle",{cx:X(0),cy:Y(lineY(i)),r:3.5,fill:"#a3e635"})});
+  for(let i=1;i<mapPath.length;i++){mapTotal+=Math.hypot(mapPath[i][0]-mapPath[i-1][0],mapPath[i][1]-mapPath[i-1][1]);mapCum.push(mapTotal)}
+  mapDrone=mk("g",{});
+  const body=document.createElementNS(NS,"circle");
+  body.setAttribute("r",9);body.setAttribute("fill","#ef4444");body.setAttribute("stroke","#fff");body.setAttribute("stroke-width",2);
+  const eye=document.createElementNS(NS,"circle");
+  eye.setAttribute("r",3.2);eye.setAttribute("fill","#fff");
+  mapDrone.append(body,eye);
+  placeDrone(0);
+  // scale labels
+  const lab=(x,y,s,anchor)=>{const tx=mk("text",{x,y,fill:"#9fc6cf","font-size":15,"font-weight":"bold","text-anchor":anchor||"middle"});
+    tx.textContent=s;return tx};
+  lab(ox+p.areaL*sc/2,oy-12,fmt(p.areaL,0)+" m");
+  const side=lab(ox-14,oy+p.areaW*sc/2,fmt(p.areaW,0)+" m");
+  side.setAttribute("transform","rotate(-90 "+(ox-14)+" "+(oy+p.areaW*sc/2)+")");
+  lab(ox+p.areaL*sc/2,H-8,(lang==="ar"?"تباعد الخطوط ":"line spacing ")+fmt(r.spacing,1)+"m · "+
+    (lang==="ar"?"التقدّم ":"advance ")+fmt(r.advance,1)+"m · "+fmt(r.areaHa,1)+" ha");
+  const capped=lineStep>1||perStep>1;
+  $("mapNote").textContent=T[lang].mapInfo+(capped?" · "+T[lang].mapCap+" ("+fmt(drawnLines.length,0)+"/"+fmt(r.lines,0)+" "+
+    (lang==="ar"?"خطاً":"lines")+") — "+T[lang].mapExact+".":"");
+}
+function placeDrone(frac){
+  if(!mapDrone||mapPath.length<2)return;
+  let d=frac*mapTotal,i=0;
+  while(i<mapCum.length-1&&mapCum[i]<d)i++;
+  const segStart=i===0?0:mapCum[i-1],segLen=(mapCum[i]-segStart)||1,k=(d-segStart)/segLen;
+  const a=mapPath[i],b=mapPath[i+1];
+  mapDrone.setAttribute("transform","translate("+(a[0]+(b[0]-a[0])*k).toFixed(1)+" "+(a[1]+(b[1]-a[1])*k).toFixed(1)+")");
+}
+function drawSweep(p,r){
+  const t=T[lang],alts=[30,50,75,100,120,150];
+  const rows=alts.map(a=>({a,q:compute(Object.assign({},p,{altitude:a}))}));
+  const nearest=alts.reduce((b,a)=>Math.abs(a-p.altitude)<Math.abs(b-p.altitude)?a:b,alts[0]);
+  $("sweepTable").innerHTML="<tr>"+t.sweepH.map(s=>"<th>"+s+"</th>").join("")+"</tr>"+
+    rows.map(({a,q})=>q.valid?"<tr"+(a===nearest?' style="background:#a3e6352b"':"")+"><td>"+fmt(a,0)+(a===nearest?" ★":"")+
+      "</td><td>"+fmt(q.gsdCm,2)+"</td><td>"+fmt(q.photos,0)+"</td><td>"+fmt(q.timeMin,1)+"</td><td>"+fmt(q.batteries,0)+"</td></tr>":"").join("");
+  const bars=$("sweepBars");bars.innerHTML="";
+  const cap=document.createElement("p");cap.className="hint";cap.textContent=t.sweepBar;bars.appendChild(cap);
+  const valid=rows.filter(x=>x.q.valid);
+  const max=valid.length?Math.max(...valid.map(x=>x.q.photos)):0;
+  rows.forEach(({a,q})=>{if(!q.valid||!max)return;
+    const row=document.createElement("div");row.className="barRow";
+    const l=document.createElement("span");l.textContent=fmt(a,0)+"m"+(a===nearest?" ★":"");
+    const track=document.createElement("div");track.className="barTrack";
+    const fill=document.createElement("div");fill.className="barFill"+(a===nearest?" cur":"");
+    track.appendChild(fill);
+    const v=document.createElement("span");v.textContent=fmt(q.photos,0)+" 📷";
+    row.append(l,track,v);bars.appendChild(row);
+    requestAnimationFrame(()=>{fill.style.width=Math.max(2,q.photos/max*100)+"%"})});
+}
+function render(){
+  const t=T[lang],p=inputs(),r=compute(p);plan={p,r};
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(el=>{if(t[el.dataset.i])el.textContent=t[el.dataset.i]});
+  $("langBtn").textContent=lang==="ar"?"English":"العربية";
+  $("sabInput").placeholder=t.ask;
+  $("planName").placeholder=lang==="ar"?"مثال: مزرعة الشمال 100م":"e.g. North farm 100m";
+  $("chips").innerHTML="";t.chips.forEach(s=>{const b=document.createElement("button");
+    b.className="pill chip";b.type="button";b.textContent=s;b.onclick=()=>askSab(s);$("chips").appendChild(b)});
+  $("areaHa").textContent=r.valid?(lang==="ar"?"مساحة المسح: ":"Survey area: ")+fmt(p.areaL,0)+"×"+fmt(p.areaW,0)+"m = "+fmt(r.areaHa,2)+" ha":"";
+  renderKpis(p,r);
+  $("warnings").innerHTML=warnings(p,r).map(w=>'<div class="warn '+w.c+'">'+w.m+"</div>").join("");
+  if(r.valid){const d=t.d,rows=[
+    [d.area,fmt(r.areaHa,2)+" ha ("+fmt(p.areaL,0)+"×"+fmt(p.areaW,0)+"m)"],
+    [d.gsdy,fmt(r.gsdYCm,2)+" cm/px"],[d.advance,fmt(r.advance,1)+" m"],[d.spacing,fmt(r.spacing,1)+" m"],
+    [d.perLine,fmt(r.perLine,0)],[d.interval,fmt(r.intervalS,2)+" s"],[d.maxSpeed,fmt(r.maxSpeedInt,1)+" m/s"],
+    [d.blur,fmt(r.blurPx,2)+" px"],[d.data,fmt(r.dataGB,2)+" GB"],
+    [d.accH,fmtAcc(r.accH)],[d.accV,fmtAcc(r.accV)],
+    [d.effSpeed,fmt(r.effSpeed,1)+" m/s"],[d.turnTime,fmt(r.turnTimeS,0)+" s"]];
+    const tb=$("detailsTable");tb.innerHTML="";
+    rows.forEach(([a,b])=>{const tr=document.createElement("tr"),t1=document.createElement("td"),t2=document.createElement("td");
+      t1.textContent=a;const st=document.createElement("strong");st.textContent=b;t2.appendChild(st);
+      tr.append(t1,t2);tb.appendChild(tr)});
+  }else $("detailsTable").innerHTML="";
+  drawMap(p,r);drawSweep(p,r);renderPlans();
+}
+IDS.forEach(id=>$(id).addEventListener("input",()=>{
+  if(["sensorW","sensorH","imgW","imgH","focal"].includes(id))$("preset").value="custom";
+  render()}));
+$("rtk").addEventListener("change",render);
+$("preset").addEventListener("change",()=>{
+  const v=$("preset").value;
+  if(PRESETS[v]){Object.keys(PRESETS[v]).forEach(k=>$(k).value=PRESETS[v][k]);
+    log(T[lang].presetSet+": "+$("preset").selectedOptions[0].textContent)}
+  render()});
+$("solveBtn").onclick=()=>{
+  const t=T[lang],p=inputs(),alt=altitudeForGsd(p,p.targetGsd);
+  if(!isFinite(alt)||alt<5||alt>500){$("solveOut").textContent=t.solveBad+(isFinite(alt)?" ("+fmt(alt,1)+"m)":"");return}
+  $("altitude").value=Math.round(alt*10)/10;render();
+  $("solveOut").textContent="🎯 "+t.solveOk+": "+fmt(alt,1)+"m → "+t.solveApplied+
+    " · GSD "+fmt(plan.r.gsdCm,2)+" cm/px";
+  log(t.solver+": "+fmt(p.targetGsd,2)+"cm/px → "+fmt(alt,1)+"m")};
+function download(name,content,type){const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);log(T[lang].exported+" "+name)}
+function exportGuard(){if(!plan||!plan.r.valid){alert(T[lang].warnInvalid);return false}return true}
+function summaryText(){
+  const p=plan.p,r=plan.r,ar=lang==="ar";
+  return (ar?"خطة مهمة تصوير مساحي":"Photogrammetry mission plan")+" — "+(ar?"المبرمج مرتضى":"Programmer Mortada")+"\n"+
+   (ar?"الارتفاع ":"Altitude ")+fmt(p.altitude,0)+"m · GSD "+fmt(r.gsdCm,2)+"cm/px · "+
+   (ar?"بصمة ":"footprint ")+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"m\n"+
+   (ar?"تداخل ":"Overlap ")+fmt(p.frontOv,0)+"%/"+fmt(p.sideOv,0)+"% · "+
+   (ar?"خطوط ":"lines ")+fmt(r.lines,0)+" · "+(ar?"صور ":"photos ")+fmt(r.photos,0)+"\n"+
+   (ar?"مسافة ":"Distance ")+fmt(r.distKm,2)+"km · "+(ar?"زمن ":"time ")+fmtTime(r.timeMin)+"min · "+
+   (ar?"بطاريات ":"batteries ")+fmt(r.batteries,0)+" · "+fmt(r.coverHaH,1)+"ha/h · "+fmt(r.dataGB,2)+"GB\n"+
+   "https://murtaza-omr.github.io/drone-photogrammetry-mission-planner/"}
+$("dlJson").onclick=()=>{if(!exportGuard())return;
+  download("photogrammetry-mission-plan.json",JSON.stringify({project:"Drone Photogrammetry Mission Planner",
+    by:"Programmer Mortada / المبرمج مرتضى",inputs:plan.p,results:plan.r,
+    warnings:warnings(plan.p,plan.r).map(w=>w.m)},null,2),"application/json")};
+$("dlCsv").onclick=()=>{if(!exportGuard())return;
+  const esc=s=>{let v=String(s);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[["key","value"]];
+  Object.entries(plan.p).forEach(([k,v])=>rows.push([k,v]));
+  Object.entries(plan.r).forEach(([k,v])=>{if(k!=="valid")rows.push([k,Array.isArray(v)?v.join(" - "):v])});
+  download("photogrammetry-mission-plan.csv","\ufeff"+rows.map(r=>r.map(esc).join(",")).join("\n"),"text/csv")};
+$("copyBtn").onclick=async()=>{if(!exportGuard())return;
+  try{await navigator.clipboard.writeText(summaryText());log(T[lang].copied)}
+  catch(e){log(T[lang].copyFail);alert(summaryText())}};
+$("resetBtn").onclick=()=>{applyInputs(DEFAULTS);$("solveOut").textContent="";render();log(T[lang].resetDone)};
+function savedPlans(){try{const s=JSON.parse(localStorage.getItem("dpp-plans")||"[]");
+  return Array.isArray(s)?s.filter(v=>v&&typeof v.name==="string"&&v.p&&typeof v.p==="object").slice(-10):[]}catch(e){return[]}}
+function renderPlans(){
+  const box=$("plans");box.innerHTML="";
+  savedPlans().forEach((v,i)=>{
+    const wrap=document.createElement("span");wrap.className="pill";
+    const load=document.createElement("button");load.className="chip";load.type="button";
+    load.style.cssText="background:none;border:0;color:inherit;cursor:pointer;padding:0";
+    load.textContent="📌 "+v.name;
+    load.onclick=()=>{applyInputs(Object.assign({},DEFAULTS,v.p));render();log(T[lang].loaded+": "+v.name)};
+    const del=document.createElement("button");del.type="button";del.textContent="✕";
+    del.setAttribute("aria-label",(lang==="ar"?"حذف ":"Delete ")+v.name);
+    del.style.cssText="background:none;border:0;color:inherit;cursor:pointer;padding:0 2px";
+    del.onclick=()=>{const s=savedPlans();s.splice(i,1);
+      try{localStorage.setItem("dpp-plans",JSON.stringify(s))}catch(e){}
+      renderPlans();log(T[lang].deleted+": "+v.name)};
+    wrap.append(load,del);box.appendChild(wrap)});
+}
+$("savePlan").onclick=()=>{if(!exportGuard())return;
+  const name=$("planName").value.trim()||(fmt(plan.p.altitude,0)+"m · GSD "+fmt(plan.r.gsdCm,1)+" · "+fmt(plan.r.photos,0)+"📷");
+  const s=savedPlans();s.push({name,p:plan.p});
+  try{localStorage.setItem("dpp-plans",JSON.stringify(s.slice(-10)));log(T[lang].saved+": "+name)}
+  catch(e){log(lang==="ar"?"تعذّر الحفظ: التخزين غير متاح":"Save failed: storage unavailable")}
+  $("planName").value="";renderPlans()};
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem("dpp-lang",lang)}catch(e){}
+  render();sabHello();log(T[lang].langSet)};
+function animate(ts){requestAnimationFrame(animate);
+  if(document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches||!mapTotal)return;
+  if(!lastFrame)lastFrame=ts;
+  const dt=Math.min(100,ts-lastFrame);lastFrame=ts;
+  mapT=(mapT+dt/14000)%1;placeDrone(mapT)}
+requestAnimationFrame(animate);
+/* Sabouna */
+const sabBtn=$("sabBtn"),sabPanel=$("sabPanel");
+function eyeTrack(e){const r=sabBtn.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1;
+  document.querySelectorAll(".eye i").forEach(pu=>{pu.style.transform="translate("+(dx/d*3)+"px,"+(dy/d*3)+"px)"})}
+document.addEventListener("pointermove",eyeTrack);
+document.addEventListener("pointerdown",eyeTrack);
+sabBtn.onclick=()=>{const open=sabPanel.classList.toggle("open");sabBtn.setAttribute("aria-expanded",open);if(open)$("sabInput").focus()};
+$("sabClose").onclick=()=>{sabPanel.classList.remove("open");sabBtn.setAttribute("aria-expanded","false");sabBtn.focus()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sabPanel.classList.contains("open"))$("sabClose").click()});
+function sabAdd(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("sabMsgs").appendChild(d);$("sabMsgs").scrollTop=1e9;return d}
+function sabHello(){$("sabMsgs").innerHTML="";sabAdd(T[lang].hello,"bot")}
+function localAnswer(q){
+  const p=plan?plan.p:inputs(),r=plan?plan.r:compute(p),ar=lang==="ar",s=q.toLowerCase();
+  const live=/gsd|خطت|plan|بطاري|batter|تداخل|overlap|خطوط|lines|صور|photo|زمن|time|دقة|accuracy|ضباب|blur|فاصل|interval/;
+  if(!r.valid&&live.test(s))
+    return ar?"مدخلاتك الحالية غير صالحة، فلا توجد خطة محسوبة بعد. صحّح القيم في التحذير الأحمر وسأحسب فوراً."
+             :"Your current inputs are invalid, so there is no computed plan yet. Fix the values in the red warning and I will compute instantly.";
+  if(/ما هو gsd|what is gsd|يعني gsd|معنى gsd/.test(s))
+    return ar?"GSD هي حجم الأرض الذي يغطيه بكسل واحد: بصمة الصورة ÷ عرضها بالبكسل. في خطتك الآن "+fmt(r.gsdCm,2)+" سم/بكسل عند ارتفاع "+fmt(p.altitude,0)+"م — كلما صغُر الرقم زادت التفاصيل واحتجت صوراً أكثر. حلّال GSD المستهدف يحسب الارتفاع لأي هدف تريده."
+             :"GSD is the ground size covered by one pixel: footprint ÷ image width in px. In your plan it is "+fmt(r.gsdCm,2)+" cm/px at "+fmt(p.altitude,0)+"m — smaller means more detail and more photos. The target-GSD solver finds the altitude for any target.";
+  if(/بطاري|batter/.test(s)&&r.valid)
+    return ar?"زمن طيران خطتك "+fmtTime(r.timeMin)+" دقيقة (مسافة "+fmt(r.distKm,2)+" كم بسرعة فعالة "+fmt(r.effSpeed,1)+"م/ث بعد خصم الرياح + التفافات)، وبطاريتك القابلة للاستخدام "+fmt(p.battMin,0)+" دقيقة، فتحتاج "+fmt(r.batteries,0)+" بطارية."
+             :"Your plan flies "+fmtTime(r.timeMin)+" min ("+fmt(r.distKm,2)+" km at "+fmt(r.effSpeed,1)+" m/s effective after wind derate, plus turnarounds) with "+fmt(p.battMin,0)+" usable minutes per battery, so you need "+fmt(r.batteries,0)+" batter"+(r.batteries===1?"y":"ies")+".";
+  if(/تداخل|overlap/.test(s)&&r.valid)
+    return ar?"تداخلك الآن أمامي "+fmt(p.frontOv,0)+"٪ وجانبي "+fmt(p.sideOv,0)+"٪، فيعطي تقدّماً "+fmt(r.advance,1)+"م بين الصور وتباعد خطوط "+fmt(r.spacing,1)+"م. الشائع للمسح: أمامي 70–85٪ وجانبي 60–75٪؛ أقل من 60/30٪ يخاطر بفشل الربط أو فجوات."
+             :"Your overlap is "+fmt(p.frontOv,0)+"% front / "+fmt(p.sideOv,0)+"% side, giving "+fmt(r.advance,1)+"m photo advance and "+fmt(r.spacing,1)+"m line spacing. Typical mapping: 70–85% front, 60–75% side; under 60/30% risks failed matching or gaps.";
+  if(/دقة|accuracy|rtk|نقاط تحكم|gcp/.test(s)&&r.valid)
+    return ar?"دقة خطتك التقديرية (نموذج معلن لا ضمان): أفقي "+fmtAcc(r.accH)+" وعمودي "+fmtAcc(r.accV)+" عند GSD ‏"+fmt(r.gsdCm,2)+" سم/بكسل، RTK "+(p.rtk?"مفعّل":"غير مفعّل")+" ونقاط تحكم "+fmt(p.gcp,0)+". بلا RTK وبلا نقاط تبقى الدقة المطلقة محدودة بـ GNSS مهما صغُر GSD."
+             :"Your plan's estimated accuracy (disclosed model, not a guarantee): horizontal "+fmtAcc(r.accH)+", vertical "+fmtAcc(r.accV)+" at GSD "+fmt(r.gsdCm,2)+" cm/px, RTK "+(p.rtk?"on":"off")+", "+fmt(p.gcp,0)+" GCPs. Without RTK or GCPs, absolute accuracy stays GNSS-limited however fine the GSD.";
+  if(/ضباب|blur|غالق|shutter|فاصل|interval/.test(s)&&r.valid)
+    return ar?"ضبابية حركتك "+fmt(r.blurPx,2)+" بكسل (سرعة "+fmt(p.speed,1)+"م/ث وغالق 1/"+fmt(p.shutter,0)+")، وفاصل التصوير المطلوب "+fmt(r.intervalS,2)+" ثانية مقابل أقل فاصل لكاميرتك "+fmt(p.minInt,2)+" ثانية"+(r.intervalS<p.minInt?" — هذا أسرع مما تستطيع الكاميرا، أبطئ إلى "+fmt(r.maxSpeedInt,1)+"م/ث كحد أقصى.":" — ضمن قدرة الكاميرا.")
+             :"Your motion blur is "+fmt(r.blurPx,2)+" px (speed "+fmt(p.speed,1)+" m/s, shutter 1/"+fmt(p.shutter,0)+"), and the required photo interval is "+fmt(r.intervalS,2)+"s vs your camera minimum "+fmt(p.minInt,2)+"s"+(r.intervalS<p.minInt?" — faster than the camera can shoot; slow to at most "+fmt(r.maxSpeedInt,1)+" m/s.":" — within camera ability.");
+  if(/خطت|my plan|current plan|اشرح.*مهمت|explain.*mission/.test(s)&&r.valid)
+    return ar?"خطتك الحية: ارتفاع "+fmt(p.altitude,0)+"م، GSD ‏"+fmt(r.gsdCm,2)+" سم/بكسل، بصمة "+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"م، "+fmt(r.lines,0)+" خطاً و"+fmt(r.photos,0)+" صورة على "+fmt(r.areaHa,1)+" هكتار، مسافة "+fmt(r.distKm,2)+" كم، زمن "+fmtTime(r.timeMin)+" دقيقة، "+fmt(r.batteries,0)+" بطارية، تغطية "+fmt(r.coverHaH,1)+" هكتار/ساعة، بيانات "+fmt(r.dataGB,2)+" GB."
+             :"Your live plan: altitude "+fmt(p.altitude,0)+"m, GSD "+fmt(r.gsdCm,2)+" cm/px, footprint "+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"m, "+fmt(r.lines,0)+" lines and "+fmt(r.photos,0)+" photos over "+fmt(r.areaHa,1)+" ha, distance "+fmt(r.distKm,2)+" km, time "+fmtTime(r.timeMin)+" min, "+fmt(r.batteries,0)+" batteries, coverage "+fmt(r.coverHaH,1)+" ha/h, data "+fmt(r.dataGB,2)+" GB.";
+  if(/ما هذا المشروع|what is this project|كيف أستخدم|how do i use|استخدم المشروع|use this project|عن المشروع|about this project/.test(s))
+    return ar?"هذا مخطّط مهمات تصوير مساحي: اختر حساس كاميرتك أو عدّله، وأدخل الارتفاع والتداخل ومساحة المسح والسرعة والبطارية، وستحسب اللوحة GSD والخطوط والصور والزمن والبطاريات فوراً مع خريطة علوية وتحذيرات حقيقية. حلّال GSD يجد الارتفاع لهدفك، ومسح الارتفاع يقارن بدائل. صُنع بواسطة المبرمج مرتضى."
+             :"This is a photogrammetry mission planner: pick or edit your camera sensor, enter altitude, overlaps, survey area, speed and battery, and the dashboard instantly computes GSD, lines, photos, time and batteries with a top-down map and real warnings. The GSD solver finds altitude for your target, and the altitude sweep compares options. Made by Programmer Mortada.";
+  return null;
+}
+let sabHistory=[];
+async function askSab(q){
+  if(!q.trim())return;sabAdd(q,"me");
+  const local=localAnswer(q);
+  if(local){sabAdd(local,"bot");return}
+  const thinking=sabAdd(lang==="ar"?"صابونة تفكّر… 🔴":"Sabouna is thinking… 🔴","bot");
+  try{
+    const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),30000);
+    const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+      body:JSON.stringify({message:q,project:"drone-photogrammetry-mission-planner",lang,history:sabHistory.slice(-10)})});
+    const data=await res.json().catch(()=>({}));
+    thinking.textContent=data.reply||data.error||(lang==="ar"?"عذراً، خدمة صابونة العامة غير متاحة الآن. أسئلة المشروع وخطتك أجيب عنها محلياً.":"Sorry, Sabouna's general service is unavailable right now. Project and plan questions I answer locally.");
+    if(data.reply)sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+  }catch(e){thinking.textContent=lang==="ar"?"عذراً، تعذّر الاتصال بخدمة صابونة العامة الآن. أسئلة المشروع وخطتك أجيب عنها محلياً.":"Sorry, I couldn't reach Sabouna's general service. Project and plan questions I answer locally."}
+}
+$("sabForm").onsubmit=e=>{e.preventDefault();const v=$("sabInput").value;$("sabInput").value="";askSab(v)};
+document.querySelectorAll("label").forEach(l=>{const c=l.parentElement.querySelector("input,select");if(c&&c.id)l.htmlFor=c.id});
+render();sabHello();log(T[lang].recalc);
+window.__test={compute,altitudeForGsd,inputs,localAnswer:q=>localAnswer(q)};
+</script>
+</body>
+</html>
