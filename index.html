@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مخطّط مهمات التصوير المساحي بالمسيّرات | Drone Photogrammetry Mission Planner — المبرمج مرتضى</title>
-<meta name="description" content="Real drone photogrammetry mission planner: GSD, footprint, overlaps, flight lines, photo count, flight time, batteries, motion blur and accuracy estimate from disclosed formulas. By Programmer Mortada / المبرمج مرتضى">
+<title>مخطّط مهمات التصوير المساحي بالمسيّرات | Drone Photogrammetry Mission Planner — المطور مرتضى</title>
+<meta name="description" content="Real drone photogrammetry mission planner: GSD, footprint, overlaps, flight lines, photo count, flight time, batteries, motion blur and accuracy estimate from disclosed formulas. By Developer Mortada / المطور مرتضى">
 <style>
 :root{--bg:#06121d;--glass:rgba(10,38,54,.72);--glass2:rgba(8,52,44,.55);--line:rgba(45,212,191,.30);--txt:#ecfeff;--mut:#9fc6cf;--acc:#22d3ee;--acc2:#a3e635;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -65,7 +65,7 @@ footer{text-align:center;color:var(--mut);line-height:2;padding:24px;border-top:
     <span class="badge" data-i="badge"></span>
     <h1 data-i="title"></h1>
     <p class="sub" data-i="subtitle"></p>
-    <p><strong>المبرمج مرتضى / Programmer Mortada</strong></p>
+    <p><strong>المطور مرتضى / Developer Mortada</strong></p>
   </div>
   <div style="text-align:center">
     <svg class="droneIcon floaty" viewBox="0 0 100 100" aria-hidden="true">
@@ -168,7 +168,7 @@ footer{text-align:center;color:var(--mut);line-height:2;padding:24px;border-top:
 </div>
 
 <footer>
-  <div><strong>المبرمج مرتضى / Programmer Mortada</strong></div>
+  <div><strong>المطور مرتضى / Developer Mortada</strong></div>
   <div>Instagram: <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> · <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a></div>
   <div data-i="footerNote"></div>
 </footer>
@@ -489,7 +489,7 @@ function download(name,content,type){const a=document.createElement("a");
 function exportGuard(){if(!plan||!plan.r.valid){alert(T[lang].warnInvalid);return false}return true}
 function summaryText(){
   const p=plan.p,r=plan.r,ar=lang==="ar";
-  return (ar?"خطة مهمة تصوير مساحي":"Photogrammetry mission plan")+" — "+(ar?"المبرمج مرتضى":"Programmer Mortada")+"\n"+
+  return (ar?"خطة مهمة تصوير مساحي":"Photogrammetry mission plan")+" — "+(ar?"المطور مرتضى":"Developer Mortada")+"\n"+
    (ar?"الارتفاع ":"Altitude ")+fmt(p.altitude,0)+"m · GSD "+fmt(r.gsdCm,2)+"cm/px · "+
    (ar?"بصمة ":"footprint ")+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"m\n"+
    (ar?"تداخل ":"Overlap ")+fmt(p.frontOv,0)+"%/"+fmt(p.sideOv,0)+"% · "+
@@ -499,7 +499,7 @@ function summaryText(){
    "https://murtaza-omr.github.io/drone-photogrammetry-mission-planner/"}
 $("dlJson").onclick=()=>{if(!exportGuard())return;
   download("photogrammetry-mission-plan.json",JSON.stringify({project:"Drone Photogrammetry Mission Planner",
-    by:"Programmer Mortada / المبرمج مرتضى",inputs:plan.p,results:plan.r,
+    by:"Developer Mortada / المطور مرتضى",inputs:plan.p,results:plan.r,
     warnings:warnings(plan.p,plan.r).map(w=>w.m)},null,2),"application/json")};
 $("dlCsv").onclick=()=>{if(!exportGuard())return;
   const esc=s=>{let v=String(s);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
@@ -579,8 +579,8 @@ function localAnswer(q){
     return ar?"خطتك الحية: ارتفاع "+fmt(p.altitude,0)+"م، GSD ‏"+fmt(r.gsdCm,2)+" سم/بكسل، بصمة "+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"م، "+fmt(r.lines,0)+" خطاً و"+fmt(r.photos,0)+" صورة على "+fmt(r.areaHa,1)+" هكتار، مسافة "+fmt(r.distKm,2)+" كم، زمن "+fmtTime(r.timeMin)+" دقيقة، "+fmt(r.batteries,0)+" بطارية، تغطية "+fmt(r.coverHaH,1)+" هكتار/ساعة، بيانات "+fmt(r.dataGB,2)+" GB."
              :"Your live plan: altitude "+fmt(p.altitude,0)+"m, GSD "+fmt(r.gsdCm,2)+" cm/px, footprint "+fmt(r.footW,0)+"×"+fmt(r.footH,0)+"m, "+fmt(r.lines,0)+" lines and "+fmt(r.photos,0)+" photos over "+fmt(r.areaHa,1)+" ha, distance "+fmt(r.distKm,2)+" km, time "+fmtTime(r.timeMin)+" min, "+fmt(r.batteries,0)+" batteries, coverage "+fmt(r.coverHaH,1)+" ha/h, data "+fmt(r.dataGB,2)+" GB.";
   if(/ما هذا المشروع|what is this project|كيف أستخدم|how do i use|استخدم المشروع|use this project|عن المشروع|about this project/.test(s))
-    return ar?"هذا مخطّط مهمات تصوير مساحي: اختر حساس كاميرتك أو عدّله، وأدخل الارتفاع والتداخل ومساحة المسح والسرعة والبطارية، وستحسب اللوحة GSD والخطوط والصور والزمن والبطاريات فوراً مع خريطة علوية وتحذيرات حقيقية. حلّال GSD يجد الارتفاع لهدفك، ومسح الارتفاع يقارن بدائل. صُنع بواسطة المبرمج مرتضى."
-             :"This is a photogrammetry mission planner: pick or edit your camera sensor, enter altitude, overlaps, survey area, speed and battery, and the dashboard instantly computes GSD, lines, photos, time and batteries with a top-down map and real warnings. The GSD solver finds altitude for your target, and the altitude sweep compares options. Made by Programmer Mortada.";
+    return ar?"هذا مخطّط مهمات تصوير مساحي: اختر حساس كاميرتك أو عدّله، وأدخل الارتفاع والتداخل ومساحة المسح والسرعة والبطارية، وستحسب اللوحة GSD والخطوط والصور والزمن والبطاريات فوراً مع خريطة علوية وتحذيرات حقيقية. حلّال GSD يجد الارتفاع لهدفك، ومسح الارتفاع يقارن بدائل. صُنع بواسطة المطور مرتضى."
+             :"This is a photogrammetry mission planner: pick or edit your camera sensor, enter altitude, overlaps, survey area, speed and battery, and the dashboard instantly computes GSD, lines, photos, time and batteries with a top-down map and real warnings. The GSD solver finds altitude for your target, and the altitude sweep compares options. Made by Developer Mortada.";
   return null;
 }
 let sabHistory=[];
